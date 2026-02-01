@@ -1,0 +1,588 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UBS Growth Compass | UltraTech Cement Prototype</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ut-yellow: #FFD100;
+            --ut-blue: #004184;
+            --ut-blue-dark: #002d5a;
+        }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f8fafc; 
+            color: #334155; 
+        }
+        .ut-yellow { background-color: var(--ut-yellow); }
+        .ut-blue { background-color: var(--ut-blue); }
+        .ut-blue-text { color: var(--ut-blue); }
+        .sidebar-active { 
+            border-right: 4px solid var(--ut-blue); 
+            background-color: #eff6ff; 
+            color: var(--ut-blue);
+            font-weight: 600; 
+        }
+        input[type="range"] { accent-color: var(--ut-blue); }
+        .card-shadow { 
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.02); 
+            border: 1px solid #e2e8f0;
+        }
+        .chart-container {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+        .glass-header {
+            background: rgba(0, 65, 132, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .transition-all { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .btn-primary {
+            background-color: var(--ut-blue);
+            color: white;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: var(--ut-blue-dark);
+            transform: translateY(-1px);
+        }
+        
+        @keyframes pulse-border {
+            0% { border-color: rgba(255, 209, 0, 0.3); }
+            50% { border-color: rgba(255, 209, 0, 1); }
+            100% { border-color: rgba(255, 209, 0, 0.3); }
+        }
+        .simulating-intelligence { 
+            animation: pulse-border 1.5s infinite ease-in-out;
+            border-width: 2px;
+        }
+
+        .category-chip {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            color: #475569;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- TOP BAR -->
+    <header class="glass-header text-white px-6 py-3 flex flex-wrap items-center justify-between z-50 shadow-lg">
+        <div class="flex items-center space-x-4">
+            <div class="ut-yellow h-10 w-10 flex items-center justify-center font-bold text-black text-xl rounded-lg shadow-inner">U</div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight leading-none">UBS Growth Compass</h1>
+                <p class="text-[10px] uppercase tracking-widest opacity-70 mt-1 font-medium">UltraTech Decision Engine</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center space-x-6">
+            <div class="flex bg-black/20 rounded-xl p-1 border border-white/10">
+                <button id="btnPitch" onclick="setMode('pitch')" class="px-5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-blue-900 shadow-sm">Pitch Mode</button>
+                <button id="btnLive" onclick="setMode('live')" class="px-5 py-1.5 rounded-lg text-xs font-semibold transition-all hover:bg-white/10">Live Mode</button>
+            </div>
+            
+            <div id="dealerTypeGroup" class="hidden md:flex space-x-2">
+                <button id="type-ut" onclick="setDealerType('ut')" class="dealer-btn border border-white/20 px-3 py-1.5 rounded-lg text-[11px] hover:bg-white/10 transition-all">UT Dealer</button>
+                <button id="type-other" onclick="setDealerType('other')" class="dealer-btn border border-white/20 px-3 py-1.5 rounded-lg text-[11px] hover:bg-white/10 transition-all">Other Cement</button>
+                <button id="type-non" onclick="setDealerType('non')" class="dealer-btn border border-white/20 px-3 py-1.5 rounded-lg text-[11px] hover:bg-white/10 transition-all">Non-Cement</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 flex overflow-hidden">
+        
+        <!-- COLUMN 1: NAVIGATION -->
+        <aside class="w-16 md:w-64 bg-white border-r flex flex-col items-center py-6 shadow-sm">
+            <div class="mb-10 px-6 w-full hidden md:block">
+                <p class="text-[10px] uppercase font-bold text-slate-400 mb-3 tracking-widest">Expansion Stage</p>
+                <input type="range" min="1" max="5" value="1" id="featureSlider" class="w-full h-1.5 bg-slate-100 rounded-lg cursor-pointer mb-2" oninput="changeFeature(this.value)">
+                <p id="featureLabel" class="text-sm font-bold ut-blue-text">1. Start & Decide</p>
+            </div>
+            
+            <nav class="w-full space-y-1 overflow-y-auto px-2">
+                <button onclick="changeFeature(1)" class="feat-btn w-full py-3 px-4 rounded-xl text-left flex flex-col transition-all group" data-idx="1">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-xs font-bold group-[.sidebar-active]:bg-blue-100">01</span>
+                        <span class="hidden md:inline text-sm font-medium">Start & Decide</span>
+                    </div>
+                    <p class="hidden md:block text-[9px] text-slate-400 mt-1 ml-10">Feasibility & entry suitability</p>
+                </button>
+                <button onclick="changeFeature(2)" class="feat-btn w-full py-3 px-4 rounded-xl text-left flex flex-col transition-all group" data-idx="2">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-xs font-bold">02</span>
+                        <span class="hidden md:inline text-sm font-medium">Growth Journey</span>
+                    </div>
+                    <p class="hidden md:block text-[9px] text-slate-400 mt-1 ml-10">Scaling category depth</p>
+                </button>
+                <button onclick="changeFeature(3)" class="feat-btn w-full py-3 px-4 rounded-xl text-left flex flex-col transition-all group" data-idx="3">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-xs font-bold">03</span>
+                        <span class="hidden md:inline text-sm font-medium">Yield Analysis</span>
+                    </div>
+                    <p class="hidden md:block text-[9px] text-slate-400 mt-1 ml-10">Financial ROI modeling</p>
+                </button>
+                <button onclick="changeFeature(4)" class="feat-btn w-full py-3 px-4 rounded-xl text-left flex flex-col transition-all group" data-idx="4">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-xs font-bold">04</span>
+                        <span class="hidden md:inline text-sm font-medium">Basket Power</span>
+                    </div>
+                    <p class="hidden md:block text-[9px] text-slate-400 mt-1 ml-10">Cross-sell & pull logic</p>
+                </button>
+                <button onclick="changeFeature(5)" class="feat-btn w-full py-3 px-4 rounded-xl text-left flex flex-col transition-all group" data-idx="5">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-xs font-bold">05</span>
+                        <span class="hidden md:inline text-sm font-medium">Risk Control</span>
+                    </div>
+                    <p class="hidden md:block text-[9px] text-slate-400 mt-1 ml-10">Exit safety & stop-loss</p>
+                </button>
+            </nav>
+
+            <div class="mt-auto px-4 w-full hidden md:block">
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase mb-2 tracking-wider">Simulation Focus</p>
+                    <p id="statusMode" class="text-xs font-bold text-slate-700">Pitching UBS</p>
+                    <div class="mt-3 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="progressBar" class="h-full ut-yellow transition-all duration-500" style="width: 20%"></div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- COLUMN 2: PRODUCT CATALOG -->
+        <section class="w-80 md:w-96 bg-white border-r flex flex-col overflow-hidden">
+            <div class="p-5 border-b bg-white">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-bold text-slate-800 flex items-center space-x-2">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        <span>Portfolio Selection</span>
+                    </h2>
+                    <span id="selectedCountLabel" class="text-[10px] bg-blue-50 text-blue-600 font-bold px-2 py-0.5 rounded-full uppercase">0 Selected</span>
+                </div>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </span>
+                    <input type="text" id="prodSearch" placeholder="Filter categories..." class="w-full pl-9 p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all outline-none" oninput="filterProducts()">
+                </div>
+            </div>
+
+            <div id="catalogContent" class="flex-1 overflow-y-auto p-3 space-y-3 bg-slate-50/50">
+                <!-- Products injected here -->
+            </div>
+
+            <div class="p-5 border-t bg-white space-y-5">
+                <h3 class="font-bold text-[10px] text-slate-400 uppercase tracking-[0.2em]">Simulation Parameters</h3>
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-2">
+                            <span>Target Investment</span>
+                            <span id="valBudget" class="text-blue-600">₹50,000</span>
+                        </div>
+                        <input type="range" min="10000" max="1000000" step="5000" value="50000" class="w-full h-1 bg-slate-200 rounded-lg" oninput="updateExp('Budget', this.value)">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-2">
+                            <span>Desired Margin Alpha</span>
+                            <span id="valShelf" class="text-blue-600">15%</span>
+                        </div>
+                        <input type="range" min="5" max="45" value="15" class="w-full h-1 bg-slate-200 rounded-lg" oninput="updateExp('Shelf', this.value)">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMN 3: DASHBOARD -->
+        <section id="dashboard" class="flex-1 overflow-y-auto p-6 md:p-8 bg-[#fbfcfd] relative scroll-smooth">
+            <!-- Strategic Intelligence Panel (TOP PRIORITY VISIBILITY) -->
+            <div id="intelligencePanel" class="bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 text-white p-6 md:p-8 rounded-3xl mb-8 relative overflow-hidden shadow-2xl transition-all border border-transparent">
+                <div class="absolute -right-10 -top-10 w-60 h-60 bg-blue-500/10 rounded-full blur-3xl"></div>
+                <div class="absolute -left-10 -bottom-10 w-60 h-60 bg-yellow-500/10 rounded-full blur-3xl"></div>
+                
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 relative z-10">
+                    <div class="flex items-center space-x-4">
+                        <div class="p-3 ut-yellow rounded-2xl shadow-xl">
+                            <svg class="w-6 h-6 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-black tracking-tight">Strategic Intelligence Feed</h2>
+                            <p class="text-slate-400 text-sm font-medium">Real-time optimization based on <span id="categoryPermutationLabel" class="text-yellow-400">0 categories</span></p>
+                        </div>
+                    </div>
+                    
+                    <button onclick="runAdvancedSimulation()" class="bg-white text-blue-900 px-8 py-3 rounded-2xl font-bold flex items-center space-x-3 shadow-lg hover:bg-yellow-400 hover:text-black transition-all active:scale-95 group">
+                        <svg class="w-5 h-5 group-hover:rotate-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        <span>Simulate Optimal Path</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative z-10">
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                        <p class="text-[10px] font-bold text-yellow-500 uppercase tracking-widest mb-2">Synergy Alert</p>
+                        <p id="synergyInsight" class="text-sm text-slate-200">Select categories to calculate bundle impact.</p>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                        <p class="text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-2">Regional Benchmark</p>
+                        <p id="benchmarkInsight" class="text-sm text-slate-200">Matching profile with Top 10% dealers.</p>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                        <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-2">Growth Catalyst</p>
+                        <p id="catalystInsight" class="text-sm text-slate-200">Add high-margin specialized items.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Header and Aim descriptions -->
+            <div id="dashboardHeader" class="mb-8 border-b pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h3 id="dashTitle" class="text-2xl font-bold text-slate-900 tracking-tight">Start & Decide</h3>
+                    <p id="dashAim" class="text-slate-500 mt-1 text-sm font-medium">Aim: Validating business readiness and geographic fit for new retailers.</p>
+                </div>
+                <div class="flex items-center space-x-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    <span>Simulation Status:</span>
+                    <span id="simActiveLabel" class="text-slate-600">IDLE</span>
+                </div>
+            </div>
+
+            <!-- KPI Row -->
+            <div id="kpiContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- KPIs -->
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div class="card-shadow p-6 bg-white rounded-3xl flex flex-col">
+                    <h4 id="chart1Title" class="font-bold text-slate-800 text-sm mb-6">Simulation Analysis</h4>
+                    <div class="chart-container">
+                        <canvas id="chartPrimary"></canvas>
+                    </div>
+                </div>
+                <div class="card-shadow p-6 bg-white rounded-3xl flex flex-col">
+                    <h4 id="chart2Title" class="font-bold text-slate-800 text-sm mb-6">Competitive Variance</h4>
+                    <div class="chart-container">
+                        <canvas id="chartSecondary"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="h-12"></div>
+        </section>
+    </main>
+
+    <script>
+        // --- DATA & STATE ---
+        const UT_PRODUCTS = [
+            { cat: "Grey Cement", id: "cem", weight: 0.8, baseRoi: 0.06, pull: 0.95, desc: "High volume, low margin anchor." },
+            { cat: "Waterproofing", id: "wat", weight: 0.3, baseRoi: 0.22, pull: 0.75, desc: "High synergy with core cement." },
+            { cat: "White Cement", id: "whi", weight: 0.25, baseRoi: 0.18, pull: 0.6, desc: "Essential for finishes." },
+            { cat: "Tile Adhesives", id: "til", weight: 0.2, baseRoi: 0.25, pull: 0.55, desc: "Fastest growing segment." },
+            { cat: "Grout & Mortar", id: "gro", weight: 0.15, baseRoi: 0.35, pull: 0.4, desc: "Specialty maintenance high margin." },
+            { cat: "Allied (Blocks/Steel)", id: "all", weight: 0.5, baseRoi: 0.04, pull: 0.8, desc: "Footfall driver, complex logistics." }
+        ];
+
+        let state = {
+            mode: 'pitch', 
+            dealerType: 'ut', 
+            currentFeature: 1,
+            selectedCategories: [], // Stores category IDs
+            expSettings: { budget: 50000, shelf: 15 },
+            charts: {},
+            simData: {
+                readiness: 75,
+                growth: 12,
+                roi: 18,
+                risk: 10
+            }
+        };
+
+        // --- CORE FUNCTIONS ---
+        function init() {
+            renderCatalog();
+            updateUIState();
+            changeFeature(1);
+        }
+
+        function setMode(m) {
+            state.mode = m;
+            updateUIState();
+            runAdvancedSimulation();
+        }
+
+        function setDealerType(t) {
+            state.dealerType = t;
+            updateUIState();
+            runAdvancedSimulation();
+        }
+
+        function updateUIState() {
+            const isPitch = state.mode === 'pitch';
+            document.getElementById('btnPitch').className = isPitch ? 'px-5 py-1.5 rounded-lg text-xs font-semibold bg-white text-blue-900 shadow-sm' : 'px-5 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/10';
+            document.getElementById('btnLive').className = !isPitch ? 'px-5 py-1.5 rounded-lg text-xs font-semibold bg-white text-blue-900 shadow-sm' : 'px-5 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/10';
+            document.getElementById('statusMode').innerText = isPitch ? 'Pitching UBS' : 'Monitoring Live';
+            
+            document.querySelectorAll('.dealer-btn').forEach(btn => btn.classList.remove('bg-white/20', 'border-white/60', 'font-bold'));
+            const activeBtn = document.getElementById('type-' + state.dealerType);
+            if(activeBtn) activeBtn.classList.add('bg-white/20', 'border-white/60', 'font-bold');
+        }
+
+        function changeFeature(idx) {
+            idx = parseInt(idx);
+            state.currentFeature = idx;
+            document.getElementById('featureSlider').value = idx;
+            
+            const titles = ["Start & Decide", "Growth Journey", "Yield Analysis", "Basket Power", "Risk Control"];
+            const aims = [
+                "Aim: Validating business readiness and geographic fit for new retailers.",
+                "Aim: Visualizing the transition from single-category to multi-category scale.",
+                "Aim: Mapping investment to profit yield and inventory rotation.",
+                "Aim: Analyzing how core product footfall drives specialty sales conversion.",
+                "Aim: Simulating exit safety through buy-back protection and stop-loss logic."
+            ];
+
+            document.getElementById('dashTitle').innerText = titles[idx-1];
+            document.getElementById('dashAim').innerText = aims[idx-1];
+            document.getElementById('featureLabel').innerText = (idx) + ". " + titles[idx-1];
+            
+            document.querySelectorAll('.feat-btn').forEach(btn => {
+                btn.classList.remove('sidebar-active');
+                if(btn.dataset.idx == idx) btn.classList.add('sidebar-active');
+            });
+
+            document.getElementById('progressBar').style.width = (idx * 20) + '%';
+            updateDashboard();
+        }
+
+        function updateExp(key, val) {
+            state.expSettings[key.toLowerCase()] = parseInt(val);
+            document.getElementById('val' + key).innerText = key === 'Budget' ? '₹' + parseInt(val).toLocaleString() : val + '%';
+            updateDashboard();
+        }
+
+        // --- SIMULATION ENGINE ---
+        function runAdvancedSimulation() {
+            const panel = document.getElementById('intelligencePanel');
+            const simLabel = document.getElementById('simActiveLabel');
+            panel.classList.add('simulating-intelligence');
+            simLabel.innerText = "SIMULATING...";
+            simLabel.classList.add('text-yellow-600');
+
+            setTimeout(() => {
+                panel.classList.remove('simulating-intelligence');
+                simLabel.innerText = "COMPLETED";
+                simLabel.classList.replace('text-yellow-600', 'text-emerald-600');
+                
+                // Calculate logic based on permutations
+                calculateSimulationValues();
+                updateDashboard();
+                
+                setTimeout(() => {
+                    simLabel.innerText = "IDLE";
+                    simLabel.classList.remove('text-emerald-600');
+                }, 2000);
+            }, 1200);
+        }
+
+        function calculateSimulationValues() {
+            let baseReadiness = 60;
+            let baseGrowth = 5;
+            let baseRoi = 12;
+            let baseRisk = 15;
+
+            // Dealer Type Modifiers
+            if(state.dealerType === 'ut') { baseReadiness += 20; baseGrowth += 5; baseRisk -= 5; }
+            if(state.dealerType === 'non') { baseReadiness -= 15; baseRisk += 10; }
+
+            // Category Permutation Logic
+            const cats = state.selectedCategories;
+            const hasCem = cats.includes('cem');
+            const hasWat = cats.includes('wat');
+            const hasTil = cats.includes('til');
+            const hasGro = cats.includes('gro');
+
+            // Synergies
+            if(hasCem && hasWat) { baseGrowth += 10; baseRoi += 5; }
+            if(hasWat && hasGro) { baseRoi += 8; }
+            if(hasCem && hasTil) { baseGrowth += 6; }
+            
+            // Risk logic
+            if(cats.length > 4) baseRisk += 5; // Overextension
+            if(cats.length === 1 && cats.includes('all')) baseRisk += 15; // Low loyalty
+
+            // Budget effect
+            const budgetImpact = (state.expSettings.budget / 100000);
+            baseRoi += budgetImpact * 2;
+
+            state.simData = {
+                readiness: Math.min(99, baseReadiness + (cats.length * 3)),
+                growth: baseGrowth + (cats.length * 4),
+                roi: baseRoi + (cats.length * 2),
+                risk: Math.max(5, baseRisk - (state.mode === 'live' ? 5 : 0))
+            };
+
+            // Intelligence Feed Update
+            const synBox = document.getElementById('synergyInsight');
+            const catLabel = document.getElementById('categoryPermutationLabel');
+            catLabel.innerText = cats.length + " categories";
+
+            if(hasCem && hasWat) synBox.innerText = "High-Synergy Detected! Core Cement driving 40% more Waterproofing pull.";
+            else if (cats.length > 0) synBox.innerText = "Partial synergy. Add 'Waterproofing' to increase Cement conversion by 15%.";
+            else synBox.innerText = "Select categories to calculate bundle impact.";
+
+            const benchBox = document.getElementById('benchmarkInsight');
+            benchBox.innerText = state.simData.readiness > 85 ? "Profile matches top-tier urban retailers." : "Profile suggests potential in semi-urban markets.";
+        }
+
+        function updateDashboard() {
+            const f = state.currentFeature;
+            const container = document.getElementById('kpiContainer');
+            
+            let kpis = [];
+            const d = state.simData;
+
+            if(f === 1) { // Decide
+                kpis = [
+                    { l: "Readiness", v: d.readiness + "%", c: "text-blue-600" },
+                    { l: "Match Index", v: (d.readiness - 10) + "%", c: "text-slate-600" },
+                    { l: "Est. Footfall", v: "+" + (d.growth * 10), c: "text-emerald-500" },
+                    { l: "Entry Risk", v: d.risk < 12 ? "LOW" : "MEDIUM", c: d.risk < 12 ? "text-emerald-500" : "text-yellow-600" }
+                ];
+                renderChartPrimary('bar', ['You', 'Zone Avg', 'Top 5%'], [d.readiness, 65, 95]);
+                renderChartSecondary('radar', ['Finance', 'Logistics', 'Space', 'Legacy'], [80, 70, 60, 90]);
+            } else if (f === 2) { // Growth
+                kpis = [
+                    { l: "Revenue Scale", v: "+" + d.growth + "%", c: "text-emerald-600" },
+                    { l: "Category Depth", v: state.selectedCategories.length + "/6", c: "text-blue-600" },
+                    { l: "Zonal Rank", v: "#" + Math.max(1, 40 - state.selectedCategories.length * 5), c: "text-slate-600" },
+                    { l: "Velocity", v: "High", c: "text-emerald-500" }
+                ];
+                renderChartPrimary('line', ['M1', 'M2', 'M3', 'M4', 'M5', 'M6'], [5, 12, 18, 25, 32, 45].map(x => x * (d.growth/10)));
+                renderChartSecondary('bar', ['Cement', 'UBS Dry', 'Specialty'], [100, 45, 15]);
+            } else if (f === 3) { // Yield
+                kpis = [
+                    { l: "Annual ROI", v: d.roi + "%", c: "text-emerald-600" },
+                    { l: "Net Margin", v: "+" + (state.expSettings.shelf + 5) + "%", c: "text-blue-600" },
+                    { l: "Payback", v: (12 - state.selectedCategories.length) + " Mo", c: "text-slate-600" },
+                    { l: "Burn Rate", v: "Low", c: "text-emerald-500" }
+                ];
+                renderChartPrimary('doughnut', ['Inventory', 'Logistics', 'Opex'], [50, 30, 20]);
+                renderChartSecondary('line', ['Q1', 'Q2', 'Q3', 'Q4'], [10, 22, 35, 50].map(x => x * (d.roi/20)));
+            } else if (f === 4) { // Basket
+                kpis = [
+                    { l: "Basket Synergy", v: (state.selectedCategories.length * 15) + "%", c: "text-blue-600" },
+                    { l: "Cross-Sell Ratio", v: "3:1", c: "text-emerald-600" },
+                    { l: "Pull Multiplier", v: "2.4x", c: "text-slate-600" },
+                    { l: "Wallet Share", v: "38%", c: "text-blue-500" }
+                ];
+                renderChartPrimary('bubble', [{x:10,y:20,r:15},{x:15,y:10,r:10},{x:20,y:30,r:25}]);
+                renderChartSecondary('pie', ['Core', 'Pull-In', 'Others'], [60, 25, 15]);
+            } else if (f === 5) { // Risk
+                kpis = [
+                    { l: "Volatility", v: d.risk + "%", c: "text-slate-600" },
+                    { l: "Protection", v: "90%", c: "text-emerald-600" },
+                    { l: "Stop-Loss Max", v: "₹12.5k", c: "text-red-500" },
+                    { l: "Safety Score", v: (100-d.risk) + "%", c: "text-blue-600" }
+                ];
+                renderChartPrimary('bar', ['Market Risk', 'UBS Risk'], [25, d.risk]);
+                renderChartSecondary('line', ['Stable', 'Variable', 'Peak'], [10, 15, 8]);
+            }
+
+            container.innerHTML = kpis.map(k => `
+                <div class="card-shadow bg-white p-5 rounded-3xl flex flex-col justify-center transition-all hover:translate-y-[-2px]">
+                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">${k.l}</p>
+                    <p class="text-xl font-black ${k.c} tracking-tight">${k.v}</p>
+                </div>
+            `).join('');
+        }
+
+        // --- CHARTING ENGINE ---
+        function renderChartPrimary(type, labels, data) {
+            const ctx = document.getElementById('chartPrimary').getContext('2d');
+            if(state.charts.primary) state.charts.primary.destroy();
+            state.charts.primary = new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: type === 'doughnut' ? ['#004184', '#FFD100', '#10b981'] : 'rgba(0, 65, 132, 0.8)',
+                        borderColor: type === 'line' ? '#004184' : 'transparent',
+                        borderWidth: 2, tension: 0.4, fill: type === 'line'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function renderChartSecondary(type, labels, data) {
+            const ctx = document.getElementById('chartSecondary').getContext('2d');
+            if(state.charts.secondary) state.charts.secondary.destroy();
+            state.charts.secondary = new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: 'rgba(255, 209, 0, 0.5)',
+                        borderColor: '#FFD100',
+                        borderWidth: 2
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        // --- CATALOG ---
+        function renderCatalog() {
+            const container = document.getElementById('catalogContent');
+            container.innerHTML = UT_PRODUCTS.map(cat => `
+                <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden transition-all hover:border-blue-200">
+                    <label class="flex items-center p-4 cursor-pointer">
+                        <input type="checkbox" class="mr-4 w-5 h-5 rounded text-blue-600 border-slate-300 focus:ring-blue-500" 
+                               onchange="toggleCategory('${cat.id}')">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold text-slate-700">${cat.cat}</span>
+                            <span class="text-[9px] text-slate-400 font-medium">${cat.desc}</span>
+                        </div>
+                    </label>
+                </div>
+            `).join('');
+        }
+
+        function toggleCategory(id) {
+            const idx = state.selectedCategories.indexOf(id);
+            if(idx > -1) state.selectedCategories.splice(idx, 1);
+            else state.selectedCategories.push(id);
+            document.getElementById('selectedCountLabel').innerText = state.selectedCategories.length + " Selected";
+            
+            // Re-calculate simulation silently on change or prompt user to click run
+            calculateSimulationValues();
+            updateDashboard();
+        }
+
+        function filterProducts() {
+            const query = document.getElementById('prodSearch').value.toLowerCase();
+            document.querySelectorAll('#catalogContent > div').forEach(div => {
+                div.classList.toggle('hidden', !div.innerText.toLowerCase().includes(query));
+            });
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
